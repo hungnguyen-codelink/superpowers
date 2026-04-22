@@ -27,7 +27,26 @@ When you see injected prior context:
 
 ## During brainstorming — elicit, do not just answer
 
-<!-- filled in Task 2 -->
+Your questions shape the session. Shape them toward **elicitation** — making the user articulate what they already know implicitly — not mere fact-gathering.
+
+### How to shape elicitation questions
+
+- **Ask "why," not just "what."** *"Why are internal calls exempt from rate limiting?"* beats *"Are internal calls rate-limited?"* The first forces articulation of rationale; the second gets a yes/no.
+- **Push on tacit assumptions.** If the user drops a claim like *"we always use httpOnly cookies,"* ask *"Always? Is that a rule, a convention, or an accident of how `authMiddleware.ts` was written?"* The gap between *rule* and *convention* is often where the real mental model lives.
+- **Invite correction by drafting plausibly-wrong.** When you restate the user's system, do it with a minor but specific distortion and ask *"Is that right?"* If the user corrects you, the correction is the capture. If they say "yes" without pushing back, either your distortion was too subtle or they are rubber-stamping — try harder.
+- **Name the gap when you hit one.** If the user trails off on *"...it works like that for historical reasons, I think..."* — that is a Feynman moment. Say so: *"Sounds like this is a gap worth naming. Is the invariant here that it must stay this way, or is this a candidate to change when we next touch it?"*
+
+### Curate as you go
+
+When the user articulates a durable fact — a domain rule, an invariant, a module-level contract, a rejected alternative with reasoning — stage it for curation **immediately**, don't wait for the end:
+
+```bash
+brv curate "Internal service-to-service calls bypass rate limiting. Enforced in rateLimiter.ts at line ~45 via a header check. Decision reasoning: external abuse is the threat model; internal RPCs are trusted. Source: user articulation during brainstorm for <topic>." -f src/middleware/rateLimiter.ts
+```
+
+Use a **type hint** at the start of the curate text so byterover categorizes consistently: `"architectural invariant — <name>"`, `"domain rule — <name>"`, `"module context — <name>"`, `"rejected alternative — <name>"`. If the curate output reports pending reviews, note the task id and surface it to the user; do not silently approve.
+
+Multiple articulations per brainstorm are normal. Curate each one as it is stated — not in a batch at the end — because the source of the articulation (which question provoked it) is lost once the conversation moves on.
 
 ## End of brainstorming — produce the decision note
 
