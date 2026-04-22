@@ -94,7 +94,41 @@ brv curate "decision note for <topic>: <one-sentence summary>. Choice: <brief>. 
 
 ## During implementation — capture in-flight refinements
 
-<!-- filled in Task 4 -->
+The decision note from end-of-brainstorming **stays open** through implementation. Plans are never 100% correct. The moments where reality contradicts or extends the plan are where a junior actually learns — *"here is what we thought; here is what turned out to be true; here is what we chose and why."*
+
+### When to append to "In-flight Refinements"
+
+Pause and append **before continuing to code** whenever one of these happens:
+
+- The plan assumed an interface/invariant/constraint that turns out to be different in reality.
+- You discovered a better approach than the one specified in the plan.
+- You uncovered a new invariant the plan did not state.
+- You encountered an edge case the plan did not anticipate.
+- A seemingly small refactor turned out to change something architecturally visible.
+
+If implementation just runs through the plan with no surprises, leave the section empty or write `None.` — do not manufacture refinements.
+
+### What each entry looks like
+
+Each entry is 3–5 short lines. Template:
+
+```markdown
+### <date/time> — <one-line title>
+- **Plan assumed:** <what the plan or spec expected>
+- **Turned out:** <what was actually true>
+- **Chose:** <what you did>
+- **Why:** <reason for the choice>
+```
+
+### Curate discovered invariants immediately
+
+If the refinement reveals an **invariant** the team did not have written down, curate it separately the moment it is found — do not wait for task end. This is high-value architectural memory; losing it to a forgotten note is the failure mode.
+
+```bash
+brv curate "architectural invariant — <name>: <description>. Source: discovered during implementation of <topic>. See also: decision note docs/superpowers/specs/YYYY-MM-DD-<topic>-decision.md." -f <path to relevant code>
+```
+
+If `brv curate` reports a pending review for this entry, note the task id; surface it to the user when the task completes so they can review along with the finalized note.
 
 ## Task completion — quality rubric and curate
 
