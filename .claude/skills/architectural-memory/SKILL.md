@@ -50,7 +50,47 @@ Multiple articulations per brainstorm are normal. Curate each one as it is state
 
 ## End of brainstorming — produce the decision note
 
-<!-- filled in Task 3 -->
+At end of brainstorming, alongside the spec produced by the brainstorming skill, produce a **decision note** using the exact template below. The decision note is written **before** the plan, not after implementation. A post-hoc note becomes retroactive justification — the ADR failure mode this system exists to avoid.
+
+Save to: `docs/superpowers/specs/YYYY-MM-DD-<topic>-decision.md` (mirror the spec's path; swap `design` for `decision`).
+
+### Template
+
+Copy this shape exactly. Do not omit sections — if a section has nothing, write `None.` rather than deleting it. Empty sections are signal; absent sections look like you forgot.
+
+```markdown
+# Decision Note — <topic>
+
+**Date:** YYYY-MM-DD
+**Spec:** <relative link to the design spec>
+
+## Context
+<What we know going in. What the user taught during brainstorming. What prior byterover context was relevant. 3–8 sentences.>
+
+## Choice
+<What we are doing. One paragraph, specific.>
+
+## Alternatives Rejected
+<At least one entry. Each entry: what, why rejected. One line per alternative is fine.>
+
+## Invariants Preserved
+<At least one entry. What must remain true after this change. Be specific — "auth still works" is too vague; "the httpOnly-cookie-only rule from authMiddleware.ts still holds" is useful.>
+
+## In-flight Refinements
+<Populated during implementation (see "During implementation" section of this skill). Leave empty or write "None yet." until implementation starts.>
+```
+
+### After writing the note
+
+1. Show the full note to the user and ask for corrections.
+2. Apply corrections.
+3. Curate the finalized note:
+
+```bash
+brv curate "decision note for <topic>: <one-sentence summary>. Choice: <brief>. Invariants preserved: <brief>. Alternatives rejected: <brief>." -f docs/superpowers/specs/YYYY-MM-DD-<topic>-decision.md
+```
+
+4. If `brv curate` reports pending reviews, run `brv review pending` and surface the task id to the user. Do **not** auto-approve — the gate is the point.
 
 ## During implementation — capture in-flight refinements
 
