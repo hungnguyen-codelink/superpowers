@@ -6,10 +6,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "brv query \"$CLAUDE_USER_PROMPT\" --limit 3 2>/dev/null | sed 's/^/[byterover prior context] /' || true"
-          },
-          {
-            "type": "command",
             "command": "echo 'Reminder: architectural-memory skill is active for this session. At brainstorm end, produce a decision note; during implementation, capture in-flight refinements; at task completion, run the quality rubric and curate.'"
           }
         ]
