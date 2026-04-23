@@ -132,7 +132,42 @@ If `brv curate` reports a pending review for this entry, note the task id; surfa
 
 ## Task completion — quality rubric and curate
 
-<!-- filled in Task 5 -->
+A `Stop` hook fires at task completion and triggers this flow. If the hook did not fire (e.g. the user manually stopped), run this flow yourself before declaring the task done.
+
+### 1. Finalize the decision note
+
+Re-read the note end-to-end. Reconcile contradictions between the pre-plan reasoning and the In-flight Refinements — sometimes a refinement invalidates an original Invariant Preserved entry; when it does, update the Invariants section and mention the change in the refinement. This reconciliation is the most learning-rich moment of the task; do not skip it.
+
+### 2. Run the quality rubric
+
+Check the finalized decision note against these four questions. Answer each honestly — do not self-rubber-stamp.
+
+1. **Does the note answer a *why*, not just a *what*?** If Context and Choice read like a diff summary, the note fails.
+2. **Does Alternatives Rejected have at least one entry with reasoning?** "None considered" is almost always a lie; dig until you find what you almost did instead.
+3. **Does Invariants Preserved have at least one entry?** Every architectural change either preserves or violates invariants. If you cannot name any, the change is larger than you think — or your mental model is thinner than you think.
+4. **If the plan deviated during implementation, does In-flight Refinements have entries?** A clean In-flight Refinements section after a messy implementation is a red flag; either you forgot to capture, or you silently changed the plan.
+
+If any check fails, **flag the failing check(s) to the user** and ask them to pick: revise the note, curate it anyway with the failure acknowledged, or drop the note entirely.
+
+### 3. Curate the finalized note
+
+Once the rubric passes (or the user has explicitly chosen to curate despite a failure):
+
+```bash
+brv curate "decision note (finalized) for <topic>: <summary>. Final invariants: <brief>. Alternatives rejected: <brief>. Key refinements during implementation: <brief or 'none'>." -f docs/superpowers/specs/YYYY-MM-DD-<topic>-decision.md
+```
+
+If `brv curate` reports pending reviews, run `brv review pending` and surface the task id(s) to the user — along with any pending reviews from mid-task curations earlier in the session. Do not auto-approve.
+
+### 4. Surface the review queue, one last time
+
+Before handing back to the user, run:
+
+```bash
+brv review pending
+```
+
+and surface the result. The user should leave the session knowing exactly what is queued for their approval.
 
 ## Trivial-task skip
 
