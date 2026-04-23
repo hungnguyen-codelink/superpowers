@@ -171,8 +171,53 @@ and surface the result. The user should leave the session knowing exactly what i
 
 ## Trivial-task skip
 
-<!-- filled in Task 6 -->
+For tasks with **no architectural surface** — typo fixes, formatting-only changes, dependency-version bumps with no behavior change, renaming a local variable — producing a decision note is overhead without signal. The note is skippable *only* in these cases.
+
+Skipping must be an **explicit** act, not a silent default. When you skip, write the following line in place of the decision note and commit it alongside the code change:
+
+```
+No decision note — <reason>, no architectural surface touched.
+```
+
+Example: `No decision note — rename local var for clarity, no architectural surface touched.`
+
+Examples of tasks that are **not** skippable even if they feel small:
+- Changing a function signature (touches interfaces).
+- Adding a config flag (touches behavior surface).
+- Updating a library to a new major version (behavior may have shifted).
+- Refactoring that moves code across module boundaries (touches module boundaries — the whole point).
+
+When in doubt, write the note. A low-signal note is cheaper than a missed invariant.
 
 ## Interacting with brv
 
-<!-- filled in Task 6 -->
+Byterover's CLI is `brv`. The commands this skill uses:
+
+- `brv query "<text>"` — retrieve relevant context. Uses an LLM to synthesize. Hook runs this automatically before every prompt.
+- `brv search "<text>"` — BM25 retrieval, no LLM, cheaper. Use when you want file paths to read rather than a synthesized answer.
+- `brv curate "<text>" [-f <file>...]` — store knowledge. Always include a type hint at the start of the text so byterover categorizes consistently. Max 5 `-f` flags per command.
+- `brv review pending` / `brv review approve <taskId>` / `brv review reject <taskId>` — handle high-impact curations that require human approval. Never auto-approve; always surface the task id to the user.
+- `brv locations -f json` — inspect the project's byterover state (paths, active, initialized).
+
+### Categorization is byterover's job, not yours
+
+Do not prescribe the physical layout of `.brv/context-tree/`. `brv curate` uses an LLM to route entries. To keep routing consistent, use **type hints** at the start of the curate text:
+
+- `"decision note for <topic>: ..."` — end-of-brainstorm or end-of-task notes
+- `"architectural invariant — <name>: ..."` — invariants discovered or articulated
+- `"architectural pattern — <name>: ..."` — paved-path code patterns
+- `"module context — <name>: ..."` — knowledge about a specific module
+- `"domain rule — <name>: ..."` — business-logic rules
+- `"rejected alternative — <name>: ..."` — things considered and dropped, with reasoning
+
+To inspect what byterover has on a topic, use `brv query` (synthesized) or `brv search` (raw file hits). Do not `ls .brv/context-tree/` — the structure is an implementation detail.
+
+### When an error occurs
+
+Follow the troubleshooting table in `.claude/skills/byterover/SKILL.md`. The common cases:
+
+- `"Not authenticated"` → `brv login` (only needed for remote sync; most commands do not require it).
+- `"No provider connected"` → `brv providers connect byterover`.
+- `"Token has expired"` → `brv login` again.
+
+Show the user the error and the suggested fix; do not silently retry with different parameters.
