@@ -214,7 +214,7 @@ To inspect what byterover has on a topic, use `brv query` (synthesized) or `brv 
 
 ### When an error occurs
 
-Follow the troubleshooting table in `.claude/skills/byterover/SKILL.md`. The common cases:
+Follow the troubleshooting table in the `byterover` skill. The common cases:
 
 - `"Not authenticated"` → `brv login` (only needed for remote sync; most commands do not require it).
 - `"No provider connected"` → `brv providers connect byterover`.

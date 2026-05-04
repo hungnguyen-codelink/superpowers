@@ -26,6 +26,8 @@ Thanks!
 
 ## Installation
 
+> **This is a fork** of upstream superpowers, adding the `architectural-memory` + `byterover` layer (brv-backed prior-context recall and decision-note curation across the brainstorm → plan → implement cycle). For fork-specific install steps, see [docs/INSTALL.md](docs/INSTALL.md). The rest of this section is the upstream installation context — kept for reference and lineage.
+
 **Note:** Installation differs by platform. 
 
 ### Claude Code Official Marketplace

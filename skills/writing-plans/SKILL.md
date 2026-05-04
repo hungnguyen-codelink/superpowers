@@ -11,7 +11,7 @@ Write comprehensive implementation plans assuming the engineer has zero context 
 
 Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
 
-**Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
+**Announce at start:** "I'm using the writing-plans skill to create the implementation plan." The `architectural-memory` skill (which uses `byterover`) stays active alongside this one — it owns prior-context recall and plan curation; do not call `brv` directly.
 
 **Context:** This should be run in a dedicated worktree (created by brainstorming skill).
 
@@ -24,7 +24,7 @@ If the spec covers multiple independent subsystems, it should have been broken i
 
 ## File Structure
 
-Before defining tasks, map out which files will be created or modified and what each one is responsible for. This is where decomposition decisions get locked in.
+Before defining tasks, recall prior context via `architectural-memory` (it owns the byterover query — established patterns, module contracts, prior plans for the affected area), then map out which files will be created or modified and what each one is responsible for. This is where decomposition decisions get locked in.
 
 - Design units with clear boundaries and well-defined interfaces. Each file should have one clear responsibility.
 - You reason best about code you can hold in context at once, and your edits are more reliable when files are focused. Prefer smaller, focused files over large ones that do too much.
@@ -130,6 +130,10 @@ After writing the complete plan, look at the spec with fresh eyes and check the 
 **3. Type consistency:** Do the types, method signatures, and property names you used in later tasks match what you defined in earlier tasks? A function called `clearLayers()` in Task 3 but `clearFullLayers()` in Task 7 is a bug.
 
 If you find issues, fix them inline. No need to re-review — just fix and move on. If you find a spec requirement with no task, add the task.
+
+## Curate the plan via architectural-memory
+
+After Self-Review, hand off to `architectural-memory` to curate the plan. That skill owns the curate command, type hint, and review-pending surfacing. Do not inline `brv` commands here.
 
 ## Execution Handoff
 

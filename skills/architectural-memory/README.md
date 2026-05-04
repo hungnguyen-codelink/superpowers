@@ -17,9 +17,10 @@ Verify: `brv status` should show a connected provider.
 
 ## What's installed
 
-- `.claude/skills/architectural-memory/SKILL.md` — the always-active skill
-- `.claude/commands/seed-architecture.md` — the `/seed-architecture` slash command
-- `.claude/settings.json` — hooks that trigger `brv query` on every prompt and remind the agent to curate at task completion
+- `skills/architectural-memory/SKILL.md` — the always-active skill (loaded as `superpowers:architectural-memory`)
+- `skills/byterover/SKILL.md` — the byterover CLI wrapper (loaded as `superpowers:byterover`)
+- `commands/seed-architecture.md` — the `/seed-architecture` slash command
+- `hooks/hooks.json` — `UserPromptSubmit` and `Stop` hooks that remind the agent to recall prior context, curate at task completion, and surface review-pending items
 
 ## First-time use
 
