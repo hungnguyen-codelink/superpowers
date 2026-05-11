@@ -11,7 +11,7 @@ Execute plan by dispatching fresh subagent per task, with two-stage review after
 
 **Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
 
-**Companion skills:** `architectural-memory` (which delegates to `byterover`) stays active at the **orchestrator level** across this skill — the orchestrator queries for prior context before dispatching each task and curates insights after each task completes. **Implementer, code-quality-reviewer, and final-reviewer subagents may issue read-only `brv` queries** (`brv query`, `brv search`) when they need narrow, on-demand lookups mid-task — see "Subagent BRV read access" below. **Spec-reviewer subagents do not get read access — the spec is the source of truth for that role.** **No subagent may call `brv curate` or any other state-changing `brv` command**: they have isolated context, so a direct write would fragment the architectural-memory record and bypass the pending-review surfacing. Insights surface in the implementer's DONE / DONE_WITH_CONCERNS report (including the new `## brv Queries Performed` section), in the reviewers' notes, and via the orchestrator's extraction → `architectural-memory` curate hand-off.
+**Companion skills:** `architectural-memory` (which delegates to `byterover`) stays active at the **orchestrator level** across this skill — the orchestrator queries for prior context before dispatching each task and curates insights after each task completes. **Implementer, code-quality-reviewer, and final-reviewer subagents have read-only `brv` access** (`brv query`, `brv search`) for narrow, on-demand lookups; **spec-reviewer subagents do not**. **No subagent may write to `brv`** (`brv curate`, `brv review *`) — writes flow through the orchestrator. See "Subagent BRV read access" below for the rules. Insights surface in the implementer's DONE / DONE_WITH_CONCERNS report (including the new `## brv Queries Performed` section), in the reviewers' notes, and via the orchestrator's extraction → `architectural-memory` curate hand-off.
 
 ## When to Use
 
@@ -287,7 +287,7 @@ Done!
 - Let implementer self-review replace actual review (both are needed)
 - **Start code quality review before spec compliance is ✅** (wrong order)
 - Move to next task while either review has open issues
-- **Let subagents call `brv curate` (or any other state-changing `brv` command) directly** — curate is an orchestrator-level concern; subagents have isolated context and a direct write would fragment the architectural-memory record and bypass the pending-review surfacing. Read-only `brv query` and `brv search` from implementer / code-quality-reviewer / final-reviewer subagents ARE permitted — see "Subagent BRV read access".
+- **Let subagents call `brv curate` (or any other state-changing `brv` command) directly** — writes are an orchestrator-level concern; subagents have isolated context and a direct write would fragment the architectural-memory record and bypass the pending-review surfacing.
 - **Let the spec-reviewer subagent call `brv` at all** — its job is text comparison against the spec, not pattern judgment; brv access blurs the two-stage review boundary
 - Manufacture in-flight refinements when the implementer's report had nothing surprising — empty is signal, not a gap to fill
 
