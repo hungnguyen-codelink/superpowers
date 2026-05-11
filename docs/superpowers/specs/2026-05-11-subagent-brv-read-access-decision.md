@@ -30,4 +30,14 @@ Grant **read-only `brv` access** to subagent roles whose job involves judging ag
 
 ## In-flight Refinements
 
-None yet — populated during implementation.
+### 2026-05-11 — Task 1: Companion-skills note density
+- **Plan assumed:** the prescribed `new_string` for the Companion-skills note (five bold-marked claims in a single paragraph) would land cleanly.
+- **Turned out:** the code-quality reviewer flagged it as a "wall of bold text" — the dedicated `## Subagent BRV read access` section already carries the full detail, so the note was duplicating downstream content.
+- **Chose:** tightened the note to a three-bold structure that points forward to the dedicated section. Kept the spec-is-source-of-truth rationale for the spec-reviewer exclusion (which is NOT repeated in the dedicated section's wording).
+- **Why:** the Companion-skills note should be a pointer/orientation block, not a self-contained explanation. The dedicated section is where the rules live; the note signposts.
+
+### 2026-05-11 — Task 1: Red Flags pure-prohibition convention (discovered invariant)
+- **Plan assumed:** the Red Flags bullet for `brv curate` could include a trailing "but reads ARE permitted — see ..." affirmation inline.
+- **Turned out:** every other Red Flag in this skill is a pure prohibition with no inline affirmations of allowed behavior (e.g., "Skip reviews", "Make subagent read plan file"). The inline affirmation broke that convention.
+- **Chose:** trimmed the affirmation from the Red Flags bullet; left it as a pure prohibition with reasoning. The affirmation lives in three other places (Companion-skills note, dedicated section, the second Red Flags bullet's spec-reviewer-specific exclusion).
+- **Why:** consistency with the skill's existing pattern. **New invariant to preserve in this skill: Red Flags entries are pure "never do this" statements; affirmations of allowed behavior live in other sections.** Curated separately.
