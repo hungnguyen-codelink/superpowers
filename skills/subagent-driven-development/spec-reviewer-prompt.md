@@ -34,6 +34,11 @@ Task tool (general-purpose):
     - Check for missing pieces they claimed to implement
     - Look for extra features they didn't mention
 
+    **DO NOT consult `brv`.** The spec text you were given is the source of truth
+    for this review. Pattern judgment ("does this follow our curated conventions?")
+    is the code-quality reviewer's job, not yours — staying out of `brv` keeps the
+    two-stage review boundary clean.
+
     ## Your Job
 
     Read the implementation code and verify:
