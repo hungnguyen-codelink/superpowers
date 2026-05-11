@@ -11,6 +11,28 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Reminder: architectural-memory skill is active for this session. At brainstorm end, produce a decision note; during implementation, capture in-flight refinements; at task completion, run the quality rubric and curate.'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo 'Task complete. The architectural-memory skill should now: (1) finalize the decision note, (2) run the quality rubric, (3) curate via brv, (4) run brv review pending and surface the queue. If the decision note was skipped because the task had no architectural surface, the commit should already include the No-decision-note line.'"
+          }
+        ]
+      }
     ]
   }
 }

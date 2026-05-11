@@ -11,6 +11,8 @@ Execute plan by dispatching fresh subagent per task, with two-stage review after
 
 **Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
 
+**Companion skills:** `architectural-memory` (which delegates to `byterover`) stays active at the **orchestrator level** across this skill — the orchestrator queries for prior context before dispatching each task and curates insights after each task completes. **Implementer, code-quality-reviewer, and final-reviewer subagents have read-only `brv` access** (`brv query`, `brv search`) for narrow, on-demand lookups; **spec-reviewer subagents do not — the spec is the source of truth for that role**. **No subagent may write to `brv`** (`brv curate`, `brv review *`) — writes flow through the orchestrator. See "Subagent BRV read access" below for the rules. Insights surface in the implementer's DONE / DONE_WITH_CONCERNS report (including the new `## brv Queries Performed` section), in the reviewers' notes, and via the orchestrator's extraction → `architectural-memory` curate hand-off.
+
 ## When to Use
 
 ```dot
@@ -58,12 +60,13 @@ digraph process {
         "Mark task complete in TodoWrite" [shape=box];
     }
 
-    "Read plan, extract all tasks with full text, note context, create TodoWrite" [shape=box];
+    "Read plan, extract all tasks with full text, note context,\nrecall prior context per task via architectural-memory,\ncreate TodoWrite" [shape=box];
+    "Curate task insights via architectural-memory\n(orchestrator extracts from implementer + reviewer reports)" [shape=box];
     "More tasks remain?" [shape=diamond];
     "Dispatch final code reviewer subagent for entire implementation" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
 
-    "Read plan, extract all tasks with full text, note context, create TodoWrite" -> "Dispatch implementer subagent (./implementer-prompt.md)";
+    "Read plan, extract all tasks with full text, note context,\nrecall prior context per task via architectural-memory,\ncreate TodoWrite" -> "Dispatch implementer subagent (./implementer-prompt.md)";
     "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer subagent asks questions?";
     "Implementer subagent asks questions?" -> "Answer questions, provide context" [label="yes"];
     "Answer questions, provide context" -> "Dispatch implementer subagent (./implementer-prompt.md)";
@@ -77,12 +80,41 @@ digraph process {
     "Code quality reviewer subagent approves?" -> "Implementer subagent fixes quality issues" [label="no"];
     "Implementer subagent fixes quality issues" -> "Dispatch code quality reviewer subagent (./code-quality-reviewer-prompt.md)" [label="re-review"];
     "Code quality reviewer subagent approves?" -> "Mark task complete in TodoWrite" [label="yes"];
-    "Mark task complete in TodoWrite" -> "More tasks remain?";
+    "Mark task complete in TodoWrite" -> "Curate task insights via architectural-memory\n(orchestrator extracts from implementer + reviewer reports)";
+    "Curate task insights via architectural-memory\n(orchestrator extracts from implementer + reviewer reports)" -> "More tasks remain?";
     "More tasks remain?" -> "Dispatch implementer subagent (./implementer-prompt.md)" [label="yes"];
     "More tasks remain?" -> "Dispatch final code reviewer subagent for entire implementation" [label="no"];
     "Dispatch final code reviewer subagent for entire implementation" -> "Use superpowers:finishing-a-development-branch";
 }
 ```
+
+## Orchestrator-level architectural-memory hand-offs
+
+This skill has two architectural-memory hand-offs, both at the orchestrator level. The subagent never calls `brv` — it has no continuity and cannot maintain the memory record.
+
+**Before the per-task loop:** when extracting tasks from the plan, the orchestrator calls `architectural-memory` to recall prior context for each task's affected files / topic / domain area. The recall result is **injected into the dispatched subagent's prompt as context**, alongside the task text. The subagent receives prior decisions, established patterns, and module contracts as if they were always part of the plan; it does not need to know `brv` exists.
+
+**After each task is marked complete:** the orchestrator reads the implementer's DONE / DONE_WITH_CONCERNS report and the spec/quality reviewers' notes, then extracts:
+- **In-flight refinements** — anywhere the implementer reports "the plan said X but Y was actually true"
+- **Discovered invariants** — constraints the implementer hit during work that weren't in the plan
+- **Rejected alternatives** — paths the implementer considered and dropped (often surfaced in reviewer feedback)
+
+The orchestrator hands these to `architectural-memory` for curation. If `architectural-memory` reports pending reviews, surface the task ids to the user before dispatching the next task — do not silently accumulate a long pending queue.
+
+**If the implementer report has no surfaced insight** (clean run, plan matched reality, no surprises), skip the curate. Manufacturing refinements is the failure mode to watch for; an empty section is signal.
+
+## Subagent BRV read access
+
+Implementer, code-quality-reviewer, and final-reviewer subagents may issue `brv query "<text>"` (LLM-synthesized) and `brv search "<text>"` (BM25, cheaper) at any point during their task. Spec-reviewer subagents may NOT — their job is text comparison against the spec, and consulting `brv` invites scope creep into code-quality territory.
+
+**The rule for granted subagents:**
+
+1. **Check the orchestrator's injected context block first.** The orchestrator's pre-dispatch recall is session-state-backed and usually covers what you need. Query only when the injected block does not answer the question you have.
+2. **Keep queries narrow.** One module, one pattern, one invariant. Broader "how does this system work?" questions are still `NEEDS_CONTEXT` escalations.
+3. **Never write.** No `brv curate`, no `brv review *`, no other state-changing command. Writes flow through the orchestrator via `architectural-memory`.
+4. **Log every query in the report.** The implementer's and code-quality-reviewer's reports each include a `## brv Queries Performed` section (see prompt templates). This is how the orchestrator sees what was retrieved and decides whether anything should be curated.
+
+**Why the orchestrator still recalls.** The orchestrator's per-task recall stays mandatory. It is backed by session continuity (full plan view, prior brainstorm context, cross-task knowledge) — subagent recall is not. Subagent queries are additive, not a replacement.
 
 ## Model Selection
 
@@ -130,6 +162,7 @@ You: I'm using Subagent-Driven Development to execute this plan.
 
 [Read plan file once: docs/superpowers/plans/feature-plan.md]
 [Extract all 5 tasks with full text and context]
+[Recall prior context per task via architectural-memory — capture the recall output to inject into each subagent's prompt]
 [Create TodoWrite with all tasks]
 
 Task 1: Hook installation script
@@ -142,11 +175,13 @@ Implementer: "Before I begin - should the hook be installed at user or system le
 You: "User level (~/.config/superpowers/hooks/)"
 
 Implementer: "Got it. Implementing now..."
+[Mid-task] Implementer ran `brv search "hook install pattern"` — returned `hooks/install-hook.sh` as the canonical install layout; followed it.
 [Later] Implementer:
   - Implemented install-hook command
   - Added tests, 5/5 passing
   - Self-review: Found I missed --force flag, added it
   - Committed
+  - brv Queries Performed: 1 (hook install pattern → followed canonical layout)
 
 [Dispatch spec compliance reviewer]
 Spec reviewer: ✅ Spec compliant - all requirements met, nothing extra
@@ -155,6 +190,8 @@ Spec reviewer: ✅ Spec compliant - all requirements met, nothing extra
 Code reviewer: Strengths: Good test coverage, clean. Issues: None. Approved.
 
 [Mark Task 1 complete]
+
+[Implementer's report had no surfaced refinement — plan matched reality. Skip curate for this task.]
 
 Task 2: Recovery modes
 
@@ -189,6 +226,10 @@ Implementer: Extracted PROGRESS_INTERVAL constant
 Code reviewer: ✅ Approved
 
 [Mark Task 2 complete]
+
+[Implementer report flagged the magic-number → constant refactor and the spec reviewer flagged a missing progress invariant.
+ Orchestrator hands both to architectural-memory for curation.
+ architectural-memory reports 1 pending review; surface task id to user before dispatching Task 3.]
 
 ...
 
@@ -246,6 +287,9 @@ Done!
 - Let implementer self-review replace actual review (both are needed)
 - **Start code quality review before spec compliance is ✅** (wrong order)
 - Move to next task while either review has open issues
+- **Let subagents call `brv curate` (or any other state-changing `brv` command) directly** — writes are an orchestrator-level concern; subagents have isolated context and a direct write would fragment the architectural-memory record and bypass the pending-review surfacing.
+- **Let the spec-reviewer subagent call `brv` at all** — its job is text comparison against the spec, not pattern judgment; brv access blurs the two-stage review boundary
+- Manufacture in-flight refinements when the implementer's report had nothing surprising — empty is signal, not a gap to fill
 
 **If subagent asks questions:**
 - Answer clearly and completely
@@ -269,6 +313,7 @@ Done!
 - **superpowers:writing-plans** - Creates the plan this skill executes
 - **superpowers:requesting-code-review** - Code review template for reviewer subagents
 - **superpowers:finishing-a-development-branch** - Complete development after all tasks
+- **superpowers:architectural-memory** - Orchestrator-level recall before each dispatch and curate after each task completes (subagents do not invoke this skill)
 
 **Subagents should use:**
 - **superpowers:test-driven-development** - Subagents follow TDD for each task

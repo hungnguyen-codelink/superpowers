@@ -1,5 +1,56 @@
 # Superpowers Release Notes
 
+## v5.1.2 (2026-05-04) — fork, orchestrator-level architectural-memory hand-offs
+
+Extends the architectural-memory layer down into subagent execution. The orchestrator now queries for prior context before each subagent dispatch (recall result injected into the subagent's prompt) and curates insights after each completed task. Subagents themselves never call `brv` — isolated context would fragment memory continuity. Reference-only edits, parallel to the v5.1.0-am.1 changes to `brainstorming` and `writing-plans`.
+
+### Changed
+
+- **`skills/subagent-driven-development/SKILL.md`** — added a "Companion skills" note pinning architectural-memory to the orchestrator level. Widened the pre-loop step to include per-task prior-context recall (injected into the subagent's prompt). Added a `Curate task insights via architectural-memory` node in the per-task subgraph between "Mark task complete" and "More tasks remain?". New "Orchestrator-level architectural-memory hand-offs" subsection details what to extract from the implementer + reviewer reports. Example workflow updated to show both the skip case (clean run) and the curate case (refinement surfaced). Red Flags add: *never* let subagents call `brv`; *never* manufacture refinements from a clean run.
+- **`skills/executing-plans/SKILL.md`** — companion-skills note added; Step 1 (Load and Review Plan) widened with architectural-memory prior-context recall before TodoWrite is created; Step 2 (Execute Tasks) gains a per-task curate item gated on the task surfacing a refinement.
+- **`docs/INSTALL.md`** — "What this fork adds" lists the new orchestrator-level edits.
+
+No `brv` commands are inlined into either skill — architectural-memory remains the single source of truth for the brv surface.
+
+### Decision note
+
+`docs/superpowers/specs/2026-05-04-orchestrator-curation-decision.md` — curated via `brv curate`. Surface `brv review pending` to see the queue.
+
+## v5.1.1 (2026-05-04) — fork, packaging fix
+
+Bug-fix release. The 5.1.0-am.1 dev tag had the fork's custom skills, commands, and hooks under project-local `.claude/` directories — that layout works when developing inside this repo, but the plugin loader at install time only reads the plugin's own `skills/`, `commands/`, and `hooks/` trees. Installing 5.1.0-am.1 produced `Skill(superpowers:architectural-memory) Error: Unknown skill`. This release relocates everything into the canonical plugin layout so `claude plugin install superpowers@superpowers-dev` actually delivers the architectural-memory layer.
+
+### Fixed
+
+- **Skills now ship with install.** Moved `architectural-memory` and `byterover` from `.claude/skills/` to `skills/` (under the plugin root). They load as `superpowers:architectural-memory` and `superpowers:byterover` automatically.
+- **`/seed-architecture` slash command now ships with install.** Moved from `.claude/commands/` to `commands/`.
+- **brv hook reminders now ship with install** (Claude Code only). Merged the `UserPromptSubmit` and `Stop` matchers from the old `.claude/settings.json` into the plugin's existing `hooks/hooks.json`, alongside the upstream `SessionStart` matcher.
+
+### Changed
+
+- **Other-harness scope clarified in `docs/INSTALL.md`.** Cursor / Codex / OpenCode / Gemini installs now get the architectural-memory and byterover skills (they ship via `skills/`); only the hook reminders remain Claude-Code-specific.
+- Decision note: `docs/superpowers/specs/2026-05-04-plugin-shipping-shape-decision.md`. Curated via `brv curate`; one pending review queued for approval (`brv review pending`).
+
+## v5.1.0-am.1 (2026-05-04) — fork (dev-only, superseded by 5.1.1)
+
+Internal dev tag for the architectural-memory layer addition. Never installable end-to-end due to the packaging issue fixed in 5.1.1; do not install. Listed below for change-log continuity.
+
+Fork of upstream 5.0.7 adding the architectural-memory layer. Plugin name unchanged (`superpowers`); installing this version replaces the upstream install. Claude Code only — see [docs/INSTALL.md](docs/INSTALL.md) for full install steps.
+
+### Added
+
+- **`architectural-memory` skill** (`skills/architectural-memory/`, loaded as `superpowers:architectural-memory`) — two-way teaching loop across the brainstorm → plan → implement cycle. Produces a per-task decision note, captures in-flight refinements during implementation, runs a quality rubric at task completion, and curates everything to byterover.
+- **`byterover` skill** (`skills/byterover/`, loaded as `superpowers:byterover`) — wraps the `brv` CLI (query / search / curate / review / version control / swarm).
+- **brv hooks** in `hooks/hooks.json` — `UserPromptSubmit` reminds the agent that architectural-memory is active for the session; `Stop` triggers the finalize → curate → review-pending flow at task completion.
+- **`/seed-architecture` slash command** (`commands/seed-architecture.md`) — one-off bootstrap of byterover's context tree for an existing codebase.
+
+### Changed
+
+- **`skills/brainstorming/SKILL.md`** — checklist item 1 ("Explore project context") now routes into architectural-memory's prior-context recall. New checklist item 9 hands off to architectural-memory for the spec decision-note + curate flow before transitioning to writing-plans. Process-flow graph updated; "Companion skills" note added at the top.
+- **`skills/writing-plans/SKILL.md`** — announcement flags architectural-memory as a companion. "File Structure" lead-in routes into architectural-memory's prior-context recall before file mapping. New "Curate the plan via architectural-memory" section before "Execution Handoff."
+
+No `brv` commands are inlined into brainstorming or writing-plans — architectural-memory remains the single source of truth for the brv surface; the two upstream skills only reference it at the right hand-off points.
+
 ## v5.0.7 (2026-03-31)
 
 ### GitHub Copilot CLI Support

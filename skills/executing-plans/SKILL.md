@@ -11,6 +11,8 @@ Load plan, review critically, execute all tasks, report when complete.
 
 **Announce at start:** "I'm using the executing-plans skill to implement this plan."
 
+**Companion skills:** `architectural-memory` (which delegates to `byterover`) stays active alongside this skill — recall prior context as part of plan review, and curate after a task completes if it surfaced a refinement or new invariant. Do not call `brv` directly from this skill.
+
 **Note:** Tell your human partner that Superpowers works much better with access to subagents. The quality of its work will be significantly higher if run on a platform with subagent support (such as Claude Code or Codex). If subagents are available, use superpowers:subagent-driven-development instead of this skill.
 
 ## The Process
@@ -18,8 +20,9 @@ Load plan, review critically, execute all tasks, report when complete.
 ### Step 1: Load and Review Plan
 1. Read plan file
 2. Review critically - identify any questions or concerns about the plan
-3. If concerns: Raise them with your human partner before starting
-4. If no concerns: Create TodoWrite and proceed
+3. Recall prior context for the plan's affected areas via `architectural-memory` (it owns the byterover query) — surface any prior decisions or established patterns that the plan does not already account for, and raise them as part of step 2's concerns
+4. If concerns: Raise them with your human partner before starting
+5. If no concerns: Create TodoWrite and proceed
 
 ### Step 2: Execute Tasks
 
@@ -28,6 +31,7 @@ For each task:
 2. Follow each step exactly (plan has bite-sized steps)
 3. Run verifications as specified
 4. Mark as completed
+5. If the task surfaced an in-flight refinement or new invariant (plan said X, reality was Y), hand off to `architectural-memory` for curate. Skip silently for clean tasks where the plan matched reality — manufactured refinements are the failure mode.
 
 ### Step 3: Complete Development
 
@@ -68,3 +72,4 @@ After all tasks complete and verified:
 - **superpowers:using-git-worktrees** - REQUIRED: Set up isolated workspace before starting
 - **superpowers:writing-plans** - Creates the plan this skill executes
 - **superpowers:finishing-a-development-branch** - Complete development after all tasks
+- **superpowers:architectural-memory** - Prior-context recall during plan review and curate after each task that surfaces a refinement
