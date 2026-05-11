@@ -11,7 +11,7 @@ Execute plan by dispatching fresh subagent per task, with two-stage review after
 
 **Core principle:** Fresh subagent per task + two-stage review (spec then quality) = high quality, fast iteration
 
-**Companion skills:** `architectural-memory` (which delegates to `byterover`) stays active at the **orchestrator level** across this skill — the orchestrator queries for prior context before dispatching each task and curates insights after each task completes. **Subagents must not call `brv` directly**: they have isolated context and cannot maintain memory continuity, so any direct call would fragment the architectural-memory record. Insights surface in the implementer's DONE / DONE_WITH_CONCERNS report and in the reviewers' notes; the orchestrator extracts and hands them to `architectural-memory`.
+**Companion skills:** `architectural-memory` (which delegates to `byterover`) stays active at the **orchestrator level** across this skill — the orchestrator queries for prior context before dispatching each task and curates insights after each task completes. **Implementer, code-quality-reviewer, and final-reviewer subagents may issue read-only `brv` queries** (`brv query`, `brv search`) when they need narrow, on-demand lookups mid-task — see "Subagent BRV read access" below. **Spec-reviewer subagents do not get read access — the spec is the source of truth for that role.** **No subagent may call `brv curate` or any other state-changing `brv` command**: they have isolated context, so a direct write would fragment the architectural-memory record and bypass the pending-review surfacing. Insights surface in the implementer's DONE / DONE_WITH_CONCERNS report (including the new `## brv Queries Performed` section), in the reviewers' notes, and via the orchestrator's extraction → `architectural-memory` curate hand-off.
 
 ## When to Use
 
@@ -103,6 +103,19 @@ The orchestrator hands these to `architectural-memory` for curation. If `archite
 
 **If the implementer report has no surfaced insight** (clean run, plan matched reality, no surprises), skip the curate. Manufacturing refinements is the failure mode to watch for; an empty section is signal.
 
+## Subagent BRV read access
+
+Implementer, code-quality-reviewer, and final-reviewer subagents may issue `brv query "<text>"` (LLM-synthesized) and `brv search "<text>"` (BM25, cheaper) at any point during their task. Spec-reviewer subagents may NOT — their job is text comparison against the spec, and consulting `brv` invites scope creep into code-quality territory.
+
+**The rule for granted subagents:**
+
+1. **Check the orchestrator's injected context block first.** The orchestrator's pre-dispatch recall is session-state-backed and usually covers what you need. Query only when the injected block does not answer the question you have.
+2. **Keep queries narrow.** One module, one pattern, one invariant. Broader "how does this system work?" questions are still `NEEDS_CONTEXT` escalations.
+3. **Never write.** No `brv curate`, no `brv review *`, no other state-changing command. Writes flow through the orchestrator via `architectural-memory`.
+4. **Log every query in the report.** The implementer's and code-quality-reviewer's reports each include a `## brv Queries Performed` section (see prompt templates). This is how the orchestrator sees what was retrieved and decides whether anything should be curated.
+
+**Why the orchestrator still recalls.** The orchestrator's per-task recall stays mandatory. It is backed by session continuity (full plan view, prior brainstorm context, cross-task knowledge) — subagent recall is not. Subagent queries are additive, not a replacement.
+
 ## Model Selection
 
 Use the least powerful model that can handle each role to conserve cost and increase speed.
@@ -162,11 +175,13 @@ Implementer: "Before I begin - should the hook be installed at user or system le
 You: "User level (~/.config/superpowers/hooks/)"
 
 Implementer: "Got it. Implementing now..."
+[Mid-task] Implementer ran `brv search "hook install pattern"` — returned `hooks/install-hook.sh` as the canonical install layout; followed it.
 [Later] Implementer:
   - Implemented install-hook command
   - Added tests, 5/5 passing
   - Self-review: Found I missed --force flag, added it
   - Committed
+  - brv Queries Performed: 1 (hook install pattern → followed canonical layout)
 
 [Dispatch spec compliance reviewer]
 Spec reviewer: ✅ Spec compliant - all requirements met, nothing extra
@@ -272,7 +287,8 @@ Done!
 - Let implementer self-review replace actual review (both are needed)
 - **Start code quality review before spec compliance is ✅** (wrong order)
 - Move to next task while either review has open issues
-- **Let subagents call `brv` directly** — recall and curate are orchestrator-level concerns; subagents have isolated context and a direct call would fragment the architectural-memory record
+- **Let subagents call `brv curate` (or any other state-changing `brv` command) directly** — curate is an orchestrator-level concern; subagents have isolated context and a direct write would fragment the architectural-memory record and bypass the pending-review surfacing. Read-only `brv query` and `brv search` from implementer / code-quality-reviewer / final-reviewer subagents ARE permitted — see "Subagent BRV read access".
+- **Let the spec-reviewer subagent call `brv` at all** — its job is text comparison against the spec, not pattern judgment; brv access blurs the two-stage review boundary
 - Manufacture in-flight refinements when the implementer's report had nothing surprising — empty is signal, not a gap to fill
 
 **If subagent asks questions:**
