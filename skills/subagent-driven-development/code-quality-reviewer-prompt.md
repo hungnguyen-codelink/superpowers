@@ -22,5 +22,10 @@ Task tool (superpowers:code-reviewer):
 - Are units decomposed so they can be understood and tested independently?
 - Is the implementation following the file structure from the plan?
 - Did this implementation create new files that are already large, or significantly grow existing files? (Don't flag pre-existing file sizes — focus on what this change contributed.)
+- Does the implementation follow curated architectural patterns? (Run `brv query` / `brv search` for the patterns relevant to the changed files. Read-only — do NOT `brv curate`.)
 
-**Code reviewer returns:** Strengths, Issues (Critical/Important/Minor), Assessment
+**BRV Read Access (reviewer):**
+
+The reviewer may issue `brv query "<text>"` and `brv search "<text>"` at any point — for example, to check whether the change follows a curated pattern, respects a known invariant, or contradicts a prior decision note. Same rules as the implementer: check the injected context first, keep queries narrow, **never** `brv curate` or any state-changing command.
+
+**Code reviewer returns:** Strengths, Issues (Critical/Important/Minor), Assessment, and a `## brv Queries Performed` section (same shape as the implementer's report: each query + one-line summary; or "None.").
