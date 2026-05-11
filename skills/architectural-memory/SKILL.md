@@ -199,6 +199,10 @@ Byterover's CLI is `brv`. The commands this skill uses:
 - `brv review pending` / `brv review approve <taskId>` / `brv review reject <taskId>` — handle high-impact curations that require human approval. Never auto-approve; always surface the task id to the user.
 - `brv locations -f json` — inspect the project's byterover state (paths, active, initialized).
 
+### Read access for subagents
+
+This skill remains the **single source of truth for the brv WRITE surface** — no inline `brv curate` or `brv review *` appears in any other skill. Reads, however, are now permitted directly from implementer, code-quality-reviewer, and final-reviewer subagents (see `subagent-driven-development/SKILL.md` → "Subagent BRV read access"). Subagent reads do not route through this skill — they are stateless one-shot lookups that surface in the subagent's report; the orchestrator's curate hand-off (still owned by this skill) is the only place writes happen.
+
 ### Categorization is byterover's job, not yours
 
 Do not prescribe the physical layout of `.brv/context-tree/`. `brv curate` uses an LLM to route entries. To keep routing consistent, use **type hints** at the start of the curate text:
