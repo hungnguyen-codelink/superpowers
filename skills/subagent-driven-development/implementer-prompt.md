@@ -26,6 +26,29 @@ Task tool (general-purpose):
 
     **Ask them now.** Raise any concerns before starting work.
 
+    ## BRV Read Access
+
+    You may run `brv query "<text>"` (LLM-synthesized) or `brv search "<text>"` (BM25,
+    cheaper) at any point during your task. Use this for narrow, on-demand lookups:
+    a specific module's contract, an established pattern, a curated invariant.
+
+    Rules:
+    - **Check the injected context block first.** Your orchestrator's recall covered
+      what they thought you'd need. Query only when the injected block does not
+      answer the question you actually have.
+    - **Keep queries narrow.** One module, one pattern, one invariant per query.
+      Broader "how does this system work?" questions are still NEEDS_CONTEXT
+      escalations to the orchestrator.
+    - **Never write to brv.** No `brv curate`, no `brv review *`, no other
+      state-changing command. The orchestrator handles all writes. If your query
+      surfaces something worth recording, log it in the `## brv Queries Performed`
+      section of your report — the orchestrator extracts from there.
+    - **Log every query you run.** Even queries that returned nothing relevant.
+      The orchestrator uses this to see what you retrieved and to decide whether
+      anything should be curated.
+
+    For brv command syntax and type hints, see `superpowers:byterover`.
+
     ## Your Job
 
     Once you're clear on requirements:
@@ -106,6 +129,16 @@ Task tool (general-purpose):
     - Files changed
     - Self-review findings (if any)
     - Any issues or concerns
+
+    Followed by (always include, even when empty):
+
+    ## brv Queries Performed
+
+    - **Query:** "<the exact query text you ran>"
+      **Found:** <one-line summary of what was relevant; or "nothing relevant">
+    - ...
+
+    (Or "None." if you did not query.)
 
     Use DONE_WITH_CONCERNS if you completed the work but have doubts about correctness.
     Use BLOCKED if you cannot complete the task. Use NEEDS_CONTEXT if you need
